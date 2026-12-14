@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 export async function readJson(path) {
   const text = await readFile(path, 'utf8');
@@ -28,4 +28,11 @@ export function checkCurrentDecisions(decisions, conflictKeys) {
       throw new Error(`Decision does not match a current conflict: ${key}`);
     }
   }
+}
+
+export async function writeStarter(path, unresolved) {
+  const choices = Object.fromEntries(unresolved.map(key => [key, null]));
+  await writeFile(path, JSON.stringify(choices, null, 2) + '\n', {flag:'wx'});
+  if (unresolved.length) console.error('Starter saved. Replace each null with "base", "left" or "right" before merging.');
+  else console.error('Starter saved. No conflicts need a choice.');
 }

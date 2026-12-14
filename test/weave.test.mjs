@@ -40,3 +40,35 @@ test('inherited malicious decision is ignored even when it names a valid branch'
   const p=preview(base,branch([rec('a','L'),rec('b')]),branch([rec('a','R'),rec('b')]),decisions);
   assert.deepEqual(p.unresolved,['a']); assert.equal(p.result,null);
 });
+
+test('preview explains exit 1 separately from JSON', async () => {
+  const {spawnSync} = await import('node:child_process');
+  const result = spawnSync(process.execPath, ['cli.mjs', 'examples/base.json', 'examples/left.json', 'examples/right.json'], {encoding:'utf8', cwd:new URL('../', import.meta.url)});
+  assert.equal(result.status, 1);
+  assert.deepEqual(JSON.parse(result.stdout).unresolved, ['note-1']);
+  assert.match(result.stderr, /Exit 1: unresolved conflicts.*decisions file/);
+});
+
+test('starter leaves choices open, preserves preview and never overwrites', async t => {
+  const {spawnSync} = await import('node:child_process');
+  const fs = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'weave-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const cli = (...args) => spawnSync(process.execPath, ['cli.mjs', ...args],
+    {encoding:'utf8', cwd:new URL('../', import.meta.url)});
+  const inputs = ['examples/base.json','examples/left.json','examples/right.json'];
+  const path = join(dir,'starter.json'), output = join(dir,'merged.json');
+  const start = () => cli('--starter',path,...inputs);
+  const first = start();
+  assert.equal(first.status, 1);
+  assert.equal(first.stdout, cli(...inputs).stdout);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path)), {'note-1':null});
+  assert.equal(cli(...inputs,path,output).status, 2);
+  assert.equal(fs.existsSync(output), false);
+  fs.writeFileSync(path, JSON.stringify({'note-1':'left'}));
+  assert.equal(start().status, 2);
+  assert.equal(cli(...inputs,path,output).status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(output)).decisionLog[0].choice, 'left');
+});

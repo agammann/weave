@@ -21,3 +21,28 @@ test('rejects resulting broken links',()=>{const l=clone(),r=clone();l.items=[];
 test('rejects unsupported versions and duplicate IDs',()=>{const d=clone();d.version=2;assert.match(validateCompass(d).join(),/unsupported/);d.version=1;d.items.push({...item});assert.match(validateCompass(d).join(),/duplicate/);});
 test('rejects unknown fields and bad settings references',()=>{const d=clone();d.newField=true;assert.match(validateCompass(d).join(),/shape/);delete d.newField;d.settings.activePackId='missing';assert.match(validateCompass(d).join(),/reference/);});
 test('deletion vs edit is explicit',()=>{const l=clone(),r=clone();l.items=[];r.items[0].body='new';assert.equal(previewCompass(base,l,r,opt).conflicts[0].kind,'update-vs-delete');});
+
+test('Compass starter requires attestation and leaves item choices open', async t => {
+  const {spawnSync} = await import('node:child_process');
+  const fs = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'compass-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const left = clone(), right = clone();
+  left.items[0].title = 'Left';
+  right.items[0].title = 'Right';
+  const inputs = [base,left,right].map((doc,i) => {
+    const path = join(dir, i + '.json');
+    fs.writeFileSync(path, JSON.stringify(doc));
+    return path;
+  });
+  const path = join(dir, 'starter.json');
+  const start = (...flags) => spawnSync(process.execPath,
+    ['compass-cli.mjs', ...flags, '--starter', path, ...inputs],
+    {cwd:new URL('../', import.meta.url)});
+  assert.equal(start().status, 2);
+  assert.equal(fs.existsSync(path), false);
+  assert.equal(start('--attest-common-base').status, 1);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path)), {'items/i':null});
+});

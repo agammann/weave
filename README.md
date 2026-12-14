@@ -14,6 +14,16 @@ node cli.mjs examples/base.json examples/left.json examples/right.json examples/
 
 The first merge command previews the sample and exits 1 with `note-1` unresolved. Choose `base`, `left` or `right` for each conflict. The bundled decision selects `left`. The second merge command writes a JSON wrapper with `backup` and `decisionLog`.
 
+### Start a decisions file
+
+To make your own choices, run this preview with an unused filename.
+
+```sh
+node cli.mjs --starter starter.json examples/base.json examples/left.json examples/right.json
+```
+
+The sample still exits 1. Open `starter.json` and replace each `null` with `"base"`, `"left"` or `"right"`. An untouched placeholder is invalid and cannot produce a backup. Run `node cli.mjs examples/base.json examples/left.json examples/right.json starter.json chosen.json` with an unused output path. To generate a Compass template, put `--starter starter.json` immediately after `--attest-common-base`. Both commands preserve existing files and print the usual JSON preview.
+
 Both synthetic formats, `notes-v1` and `tasks-v1`, require the branch exports to name the same base revision and schema. The result uses the `merged-preview` placeholder revision. Preserve your original inputs and assign unique revision identities in any workflow built around these formats.
 
 ## Reconcile Compass v1 exports
