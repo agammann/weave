@@ -4,25 +4,34 @@ Weave reconciles linked records from a common backup and two independently edite
 
 ## Try the synthetic example
 
-Run these commands from this directory. Choose an unused output name.
+Run these commands from this directory. Choose unused filenames for the template and output.
 
 ```sh
 node --test
 node cli.mjs examples/base.json examples/left.json examples/right.json
-node cli.mjs examples/base.json examples/left.json examples/right.json examples/decisions.json output.json
 ```
 
-The first merge command previews the sample and exits 1 with `note-1` unresolved. Choose `base`, `left` or `right` for each conflict. The bundled decision selects `left`. The second merge command writes a JSON wrapper with `backup` and `decisionLog`.
+The preview exits 1 because both copies changed `note-1`. Weave leaves the conflict unresolved and prints `"result": null`.
 
 ### Start a decisions file
 
-To make your own choices, run this preview with an unused filename.
+Run the preview again with `--starter` to save a decision template.
 
 ```sh
 node cli.mjs --starter starter.json examples/base.json examples/left.json examples/right.json
 ```
 
-The sample still exits 1. Open `starter.json` and replace each `null` with `"base"`, `"left"` or `"right"`. An untouched placeholder is invalid and cannot produce a backup. Run `node cli.mjs examples/base.json examples/left.json examples/right.json starter.json chosen.json` with an unused output path. To generate a Compass template, put `--starter starter.json` immediately after `--attest-common-base`. Both commands preserve existing files and print the usual JSON preview.
+This preview also exits 1. Open `starter.json`, change `"note-1": null` to `"note-1": "left"` and save the file. Each conflict needs a choice of `"base"`, `"left"` or `"right"`. A remaining `null` prevents the merge.
+
+```sh
+node cli.mjs examples/base.json examples/left.json examples/right.json starter.json chosen.json
+```
+
+Open `chosen.json`. The `backup` contains the title `Left edit`, and `decisionLog` records the `left` choice for `note-1`. You can reproduce the same result with the [bundled decision](examples/decisions.json).
+
+```sh
+node cli.mjs examples/base.json examples/left.json examples/right.json examples/decisions.json output.json
+```
 
 Both synthetic formats, `notes-v1` and `tasks-v1`, require the branch exports to name the same base revision and schema. The result uses the `merged-preview` placeholder revision. Preserve your original inputs and assign unique revision identities in any workflow built around these formats.
 
@@ -39,6 +48,8 @@ The Compass adapter was verified by restoring a merged backup into a disposable 
 node compass-cli.mjs --attest-common-base base.json left.json right.json
 node compass-cli.mjs --attest-common-base base.json left.json right.json decisions.json merged.json
 ```
+
+To generate a Compass template, put `--starter starter.json` immediately after `--attest-common-base` in the preview command. Both CLIs preserve existing files and print the usual JSON preview.
 
 The adapter accepts a conservative subset of Compass v1 exports. It checks record shapes, IDs, references, active pack consistency and the size limit. Exports with unknown fields or unsupported versions require separate review. Keep real workspace backups separate from the disposable test workspace.
 
