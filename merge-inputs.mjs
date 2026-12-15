@@ -36,3 +36,9 @@ export async function writeStarter(path, unresolved) {
   if (unresolved.length) console.error('Starter saved. Replace each null with "base", "left" or "right" before merging.');
   else console.error('Starter saved. No conflicts need a choice.');
 }
+
+export async function writeOutput(path, output, log) {
+  await writeFile(path, JSON.stringify(output, null, 2) + '\n', {flag:'wx'});
+  const choices = log.map(({id, key, choice}) => `${JSON.stringify(id ?? key)}=${choice}`);
+  console.error(`Wrote ${JSON.stringify(path)}. ${choices.join(', ') || 'No conflicts.'}`);
+}

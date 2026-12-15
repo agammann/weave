@@ -1,7 +1,6 @@
-import {writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {previewCompass} from './compass.mjs';
-import {readJson, writeStarter} from './merge-inputs.mjs';
+import {readJson, writeOutput, writeStarter} from './merge-inputs.mjs';
 const args=process.argv.slice(2);
 const starter = args[1] === '--starter';
 if (starter && args.length !== 6) {
@@ -18,7 +17,7 @@ try {
   if (starter) await writeStarter(starterPath, result.unresolved);
   if(args.length===6 && result.result){
     if(args.slice(1,5).some(p=>resolve(p)===resolve(args[5]))) throw new Error('Output must not replace an input');
-    await writeFile(args[5],JSON.stringify(result.result,null,2)+'\n',{flag:'wx'});
+    await writeOutput(args[5], result.result, result.log);
   }
   if(result.unresolved.length||result.errors.length) process.exitCode=1;
 }catch(e){console.error(e.message);process.exitCode=2;}

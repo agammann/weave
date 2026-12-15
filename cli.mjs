@@ -1,7 +1,6 @@
-import {writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {preview} from './weave.mjs';
-import {readJson, writeStarter} from './merge-inputs.mjs';
+import {readJson, writeOutput, writeStarter} from './merge-inputs.mjs';
 const args = process.argv.slice(2);
 const starter = args[0] === '--starter';
 if (starter && args.length !== 5) {
@@ -18,7 +17,7 @@ try {
   if (starter) await writeStarter(starterPath, p.unresolved);
   if (args.length === 5 && p.result) {
     if (args.slice(0,4).some(p => resolve(p) === resolve(args[4]))) throw new Error('Output must not replace an input');
-    await writeFile(args[4], JSON.stringify({backup:p.result, decisionLog:p.log}, null, 2) + '\n', {flag:'wx'});
+    await writeOutput(args[4], {backup:p.result, decisionLog:p.log}, p.log);
   }
   if (p.unresolved.length) {
     console.error('Exit 1: unresolved conflicts. Choose base, left or right for each unresolved ID and rerun with a decisions file and an unused output path. To create a template, put --starter FILE before the three inputs.');

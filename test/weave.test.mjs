@@ -69,6 +69,12 @@ test('starter leaves choices open, preserves preview and never overwrites', asyn
   assert.equal(fs.existsSync(output), false);
   fs.writeFileSync(path, JSON.stringify({'note-1':'left'}));
   assert.equal(start().status, 2);
-  assert.equal(cli(...inputs,path,output).status, 0);
+  const written = cli(...inputs,path,output);
+  assert.equal(written.status, 0);
+  assert.equal(written.stderr.trim(), `Wrote ${JSON.stringify(output)}. "note-1"=left`);
+  assert.equal(JSON.parse(written.stdout).log[0].choice, 'left');
+  const retry = cli(...inputs,path,output);
+  assert.equal(retry.status, 2);
+  assert.doesNotMatch(retry.stderr, /Wrote/);
   assert.equal(JSON.parse(fs.readFileSync(output)).decisionLog[0].choice, 'left');
 });
