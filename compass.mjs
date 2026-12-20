@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
-import {checkCurrentDecisions, validateDecisions} from './merge-inputs.mjs';
+import {checkCurrentDecisions, decisionFor, validateDecisions} from './merge-inputs.mjs';
 
 const kinds = ['spaces','items','packs','relations'];
 const types = ['note','task','bookmark','snippet'];
@@ -41,8 +41,9 @@ export function previewCompass(base,left,right,{attestCommonBase=false,decisions
     if(isDeepStrictEqual(l,b)) return r;
     if(isDeepStrictEqual(r,b)) return l;
     const kind=b !== undefined && (l===undefined||r===undefined) ? 'update-vs-delete' : b===undefined ? 'concurrent-add' : 'concurrent-update';
-    conflicts.push({key,kind,base:b??null,left:l??null,right:r??null});
-    const choice=Object.hasOwn(decisions,key)?decisions[key]:undefined;
+    const conflict = {key,kind,base:b??null,left:l??null,right:r??null};
+    conflicts.push(conflict);
+    const choice = decisionFor(decisions, conflict, [base, left, right]);
     if(choice===undefined){unresolved.push(key);return undefined;}
     log.push({key,kind,choice}); return {base:b,left:l,right:r}[choice];
   };

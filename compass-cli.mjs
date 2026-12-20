@@ -14,7 +14,7 @@ try {
   const decisions=args.length===6?await readJson(args[4]):{};
   const result=previewCompass(base,left,right,{attestCommonBase:true,decisions});
   console.log(JSON.stringify({...result,result:result.result?'Ready to write':null},null,2));
-  if (starter) await writeStarter(starterPath, result.unresolved);
+  if (starter) await writeStarter(starterPath, result.conflicts, [base, left, right]);
   if(args.length===6 && result.result){
     if(args.slice(1,5).some(p=>resolve(p)===resolve(args[5]))) throw new Error('Output must not replace an input');
     await writeOutput(args[5], result.result, result.log);

@@ -21,7 +21,7 @@ Run the preview again with `--starter` to save a decision template.
 node cli.mjs --starter starter.json examples/base.json examples/left.json examples/right.json
 ```
 
-This preview also exits 1. Open `starter.json`, change `"note-1": null` to `"note-1": "left"` and save the file. Each conflict needs a choice of `"base"`, `"left"` or `"right"`. A remaining `null` prevents the merge.
+This preview also exits 1. Open `starter.json`. Under `note-1`, change `"choice": null` to `"choice": "left"` and save the file. Each conflict needs a choice of `"base"`, `"left"` or `"right"`. A remaining `null` prevents the merge.
 
 ```sh
 node cli.mjs examples/base.json examples/left.json examples/right.json starter.json chosen.json
@@ -40,7 +40,7 @@ Both synthetic formats, `notes-v1` and `tasks-v1`, require the branch exports to
 The Compass adapter was verified by restoring a merged backup into a disposable local copy of [Compass 1.1.8](https://github.com/agammann/compass-webmcp/releases/tag/v1.1.8) and re-exporting its records. That round trip preserved the selected note, an independent task completion, a relation and the active Context Pack. Other Compass versions need their own round-trip check.
 
 1. Keep copies of the original exports. Use `--attest-common-base` only when you know that both branch exports descend from the exact base. Compass v1 exports carry no ancestry information.
-2. Preview the actual three files. Record your choices in a JSON object keyed by the exact current conflict names, such as `items/item-id` or `settings`. Use `{}` for a conflict-free merge.
+2. Preview the actual three files. Generate a starter and edit only the `choice` for each conflict, such as `items/item-id` or `settings`. Use `{}` for a conflict-free merge.
 3. Write the merged backup to a new path and retain the printed decision log. The output uses the base export timestamp as provenance metadata.
 4. Inspect the output, then import it into a disposable local Compass workspace. Compass replaces the destination workspace and switches WebMCP off. Re-export and check the retained records and links before using the result elsewhere.
 
@@ -54,6 +54,10 @@ To generate a Compass template, put `--starter starter.json` immediately after `
 The adapter accepts a conservative subset of Compass v1 exports. It checks record shapes, IDs, references, active pack consistency and the size limit. Exports with unknown fields or unsupported versions require separate review. Keep real workspace backups separate from the disposable test workspace.
 
 ## Decisions and output
+
+Both commands save a `fingerprint` beside each `choice`. Leave it intact. It covers the conflict key, kind, all three values (including deletions), and each input’s schema and revision or Compass version and export timestamp. If any of these change, Weave exits 2 before writing output. Generate a fresh starter and review the conflict again. Unrelated records with the same revision identifiers are outside this check.
+
+Legacy files such as `{"note-1":"left"}` still work with a warning on stderr. They check only the conflict key and can select different content under the same ID. Use `--starter` for saved decisions.
 
 Weave chooses whole records. When both copies changed the same record, selecting one version can discard changes made to the other. A combined set of individually valid records can still break a link or create a cycle. Review unresolved conflicts and invalid combinations, and repair the inputs where needed. A saved decision key must still match a conflict in the current preview. Both commands accept JSON with an optional UTF-8 byte-order mark.
 

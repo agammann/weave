@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { checkCurrentDecisions, validateDecisions } from './merge-inputs.mjs';
+import { checkCurrentDecisions, decisionFor, validateDecisions } from './merge-inputs.mjs';
 
 // Research format, deliberately not presented as a real app export.
 export function validate(doc) {
@@ -41,7 +41,7 @@ export function preview(base, left, right, decisions = {}) {
       const kind = b && (!l || !r) ? 'update-vs-delete' : !b ? 'concurrent-add' : (l.order !== r.order && isDeepStrictEqual({...l, order: 0}, {...r, order: 0}) ? 'reorder' : 'concurrent-update');
       const conflict = {id, kind, base: b ?? null, left: l ?? null, right: r ?? null};
       conflicts.push(conflict);
-      const choice = Object.hasOwn(decisions, id) ? decisions[id] : undefined;
+      const choice = decisionFor(decisions, conflict, [base, left, right]);
       if (choice === undefined) continue;
       value = {base:b,left:l,right:r}[choice]; log.push({id, kind, choice});
     }

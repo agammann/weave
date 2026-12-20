@@ -14,7 +14,7 @@ try {
   const decisions = args.length === 5 ? await readJson(args[3]) : {};
   const p = preview(base,left,right,decisions);
   console.log(JSON.stringify(p, null, 2));
-  if (starter) await writeStarter(starterPath, p.unresolved);
+  if (starter) await writeStarter(starterPath, p.conflicts, [base, left, right]);
   if (args.length === 5 && p.result) {
     if (args.slice(0,4).some(p => resolve(p) === resolve(args[4]))) throw new Error('Output must not replace an input');
     await writeOutput(args[4], {backup:p.result, decisionLog:p.log}, p.log);

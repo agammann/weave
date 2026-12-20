@@ -44,8 +44,12 @@ test('Compass starter requires attestation and leaves item choices open', async 
   assert.equal(start().status, 2);
   assert.equal(fs.existsSync(path), false);
   assert.equal(start('--attest-common-base').status, 1);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path)), {'items/i':null});
-  fs.writeFileSync(path, JSON.stringify({'items/i':'right'}));
+  const decisions = JSON.parse(fs.readFileSync(path));
+  assert.equal(decisions['items/i'].choice, null);
+  decisions['items/i'].choice = 'right';
+  fs.writeFileSync(path, JSON.stringify(decisions));
+  right.items[0].body = 'Later edit';
+  assert.throws(() => previewCompass(base, left, right, {...opt, decisions}), /Stale decision for items\/i/);
   const output = join(dir, 'merged.json');
   const written = spawnSync(process.execPath,
     ['compass-cli.mjs', '--attest-common-base', ...inputs, path, output],
