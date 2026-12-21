@@ -12,13 +12,25 @@ export function validate(doc) {
     if (ids.has(r.id)) errors.push(`Duplicate ID: ${r.id}`);
     ids.add(r.id);
   }
-  for (const r of doc.records) if (r && r.parentId != null && !ids.has(r.parentId)) errors.push(`Missing parent: ${r.id} -> ${r.parentId}`);
+  // Parent lookup uses the first occurrence, even for malformed inputs.
+  const byId = new Map();
   for (const r of doc.records) {
-    let current = r; const seen = new Set();
-    while (current && current.parentId != null) {
-      if (seen.has(current.id)) { errors.push(`Parent cycle: ${r.id}`); break; }
-      seen.add(current.id); current = doc.records.find(x => x && x.id === current.parentId);
+    if (!r) continue;
+    if (!byId.has(r.id)) byId.set(r.id, r);
+    if (r.parentId != null && !ids.has(r.parentId)) errors.push(`Missing parent: ${r.id} -> ${r.parentId}`);
+  }
+  const uniqueIds = byId.size === doc.records.length;
+  const reachesCycle = new Map();
+  for (const r of doc.records) {
+    const path = new Set();
+    let current = r;
+    while (current?.parentId != null && !path.has(current.id) && !reachesCycle.has(current.id)) {
+      path.add(current.id);
+      current = byId.get(current.parentId);
     }
+    const cyclic = current?.parentId != null && (path.has(current.id) || reachesCycle.get(current.id));
+    if (cyclic) errors.push(`Parent cycle: ${r.id}`);
+    if (uniqueIds) for (const id of path) reachesCycle.set(id, cyclic);
   }
   return errors;
 }
@@ -31,7 +43,7 @@ export function preview(base, left, right, decisions = {}) {
   validateDecisions(decisions);
   const maps = [base, left, right].map(d => new Map(d.records.map(r => [r.id, r])));
   const ids = [...new Set(maps.flatMap(m => [...m.keys()]))].sort();
-  const records = [], conflicts = [], log = [];
+  const records = [], conflicts = [], unresolved = [], log = [];
   for (const id of ids) {
     const [b,l,r] = maps.map(m => m.get(id)); let value;
     if (isDeepStrictEqual(l,r)) value = l;
@@ -42,14 +54,13 @@ export function preview(base, left, right, decisions = {}) {
       const conflict = {id, kind, base: b ?? null, left: l ?? null, right: r ?? null};
       conflicts.push(conflict);
       const choice = decisionFor(decisions, conflict, [base, left, right]);
-      if (choice === undefined) continue;
+      if (choice === undefined) { unresolved.push(id); continue; }
       value = {base:b,left:l,right:r}[choice]; log.push({id, kind, choice});
     }
     if (value !== undefined) records.push(structuredClone(value));
   }
   checkCurrentDecisions(decisions, conflicts.map(conflict => conflict.id));
-  const unresolved = conflicts.filter(c => !Object.hasOwn(decisions, c.id) || decisions[c.id] === undefined);
   const result = {schema: base.schema, revision: 'merged-preview', baseRevision: base.revision, records};
   const errors = unresolved.length ? [] : validate(result);
-  return {conflicts, unresolved: unresolved.map(c => c.id), errors, log, result: unresolved.length || errors.length ? null : result};
+  return {conflicts, unresolved, errors, log, result: unresolved.length || errors.length ? null : result};
 }
