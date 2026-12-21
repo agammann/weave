@@ -2,6 +2,8 @@
 
 Weave reconciles linked records from a common backup and two independently edited copies. It previews conflicts, records your choices and checks that the combined records still have valid links. It runs locally with Node.js 24 and uses built-in modules.
 
+**[Resolve the competing titles](https://project-demos.alx21.chatgpt.site/weave/)** · [Demo source](https://github.com/agammann/weave/blob/main/docs/try-it.html)
+
 Two people renamed [the same note](examples/base.json). Which title survives, [Left edit](examples/left.json) or [Right edit](examples/right.json)?
 
 **Neither wins automatically.** The preview returns `"result": null` until you resolve the conflict. The [example decision](examples/decisions.json) keeps `Left edit` and records the choice.

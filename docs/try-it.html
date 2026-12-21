@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<!-- MIT License
+
+Copyright (c) 2026 Weave contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Weave · Merge preview</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark;--line:#393a4b;--quiet:#bbbbcc;--accent:#c2aeff;--mint:#6ce2ba;--gold:#ffc384;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+body {margin:0;background:#101017;color:#f6f5ff;font:16px/1.5 system-ui,sans-serif}
+header,main,footer {max-width:1080px;margin:auto;width:91%}
+header,nav,.brand,.row,.tools,footer {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row,footer {justify-content:space-between}
+header {height:78px;border-bottom:1px solid var(--line)}
+.brand {font-size:26px;font-weight:700;letter-spacing:-1px;gap:10px}
+button,a,label,select,summary {font:600 14px/1.4 system-ui,sans-serif}
+a {color:var(--accent);text-underline-offset:4px}
+a:hover {color:white}
+nav {gap:24px}
+button,select {cursor:pointer;background:#21212e;border:1px solid #505064;color:inherit;padding:9px 16px;border-radius:7px}
+button:hover:enabled,select:hover {background:#37354d;border-color:var(--accent)}
+button:disabled {opacity:.55;cursor:default}
+:focus-visible {outline:3px solid #ffcd82;outline-offset:4px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(32px,3.4vw,46px);line-height:1.15;letter-spacing:-.045em}
+.intro {margin:37px 0 24px}
+p {color:var(--quiet)}
+.intro p {margin-top:8px}
+code,small,pre,.id {font:14px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.case {border:1px solid var(--line);border-radius:15px;background:#191923;overflow:hidden}
+.top {padding:16px 24px;border-bottom:1px solid var(--line)}
+.id {font-size:16px;font-weight:bold}
+#kind {color:var(--gold)}
+#state {color:var(--gold);font-weight:600;font-size:14px}
+#state.ok {color:var(--mint)}
+#state.error {color:#ff9f9a}
+#state:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:8px}
+.board {padding:24px 24px 0;background:radial-gradient(#363542 1px,transparent 1px) 0 0/16px 16px,#14141e}
+.columns {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+article {text-align:center;background:#20202d;border:1px solid #434358;padding:18px 5% 20px;border-radius:11px;margin:0 3%}
+article.selected {box-shadow:inset 0 0 0 1px var(--mint);border-color:var(--mint);background:#1d3032}
+h2 {color:var(--accent);font-size:15px;letter-spacing:.5px}
+article:first-child h2 {color:#ccccdb}
+h3 {font-size:clamp(22px,2.1vw,29px);letter-spacing:-.04em;margin:10px 0 1px}
+article small {display:block;color:var(--quiet);min-height:22px}
+article button {display:block;width:100%;max-width:192px;margin:18px auto 0;color:#e2daff;border-color:#73659d;background:#302a48}
+article:first-child button {background:#272735;border-color:#595973;color:inherit}
+article.selected button {background:var(--mint);color:#10281f;border-color:var(--mint)}
+article.selected button:hover {background:#99fcd8}
+#routes {display:block;width:100%;height:70px;overflow:visible}
+#routes path {stroke:#9985d8;stroke-dasharray:5 5;fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+#routes path.active {stroke:var(--mint);stroke-width:3;stroke-dasharray:none}
+#routes path.dim {stroke:#514b64}
+.result {margin:0 3% 0;border-top:1px solid #5e566f;background:#1c1c29;padding:18px 0;display:grid;grid-template-columns:1fr 1fr;border-radius:10px 10px 0 0;position:relative}
+.result:before {content:"";position:absolute;left:50%;top:-1px;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #1c1c29;background:var(--accent);width:12px;height:12px}
+.result section {min-width:0;padding:0 7%}
+.result section+section {border-left:1px solid var(--line)}
+.result h2 {color:var(--quiet);letter-spacing:0}
+strong {display:block;font:600 22px/1.4 var(--mono);margin:7px 0;color:var(--mint)}
+#merged {font-family:system-ui,sans-serif}
+#merged.null {color:var(--gold);font-family:var(--mono)}
+#log.empty {font:400 18px/1.7 system-ui,sans-serif;color:#dedbea}
+.details {padding:14px 24px}
+summary {cursor:pointer;color:var(--accent);list-style:none}
+summary::-webkit-details-marker {display:none}
+summary:before {content:"+ ";font-family:var(--mono)}
+details[open] summary:before {content:"− "}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;color:#dad4fa}
+footer {padding:20px 0 32px;line-height:1.6;font-size:14px;color:var(--quiet)}
+@media(max-width:760px) {
+ header {height:60px}
+ nav,.tools {gap:9px}
+ .intro {margin:19px 0 14px;gap:13px}
+ .intro p {line-height:1.35}
+ .intro .tools {width:100%;justify-content:space-between}
+ button,select {padding:8px 10px}
+ .top {padding:12px;gap:6px}
+ .top .tools {gap:6px}
+ #kind {font-size:14px}
+ .board {padding:15px 6px 0}
+ article {margin:0 2%;padding:12px 3%}
+ h3 {font-size:17px;margin:7px 0 3px}
+ article small {min-height:40px;line-height:1.35}
+ article button {margin-top:8px;padding:9px 1px;letter-spacing:-.25px}
+ #routes {height:45px}
+ .result {margin:0 1%;padding:14px 0;grid-template-columns:1fr}
+ .result section {padding:0 11px}
+ .result section+section {margin-top:12px;padding-top:10px;border:0;border-top:1px solid var(--line)}
+ strong,#log.empty {font-size:18px;line-height:1.35;margin:3px 0}
+ .result p {line-height:1.35}
+ .details {padding:11px 14px}
+}
+@media(max-width:365px) {
+ header,main,footer {width:95%}
+ article {display:grid;grid-template-rows:auto 54px 50px auto;align-items:center}
+ h3 {line-height:1.2}
+ article button {min-height:58px}
+}
+</style>
+<header>
+ <div class="brand">
+  <svg width="38" height="36" viewBox="0 0 38 36" fill="none" stroke-width="5" aria-hidden="true">
+   <path stroke="#c2aeff" d="M2 4l11 26q2 4 4 0L28 4"/>
+   <path stroke="#6ce2ba" d="M10 4l11 26q2 4 4 0L36 4"/>
+   <path stroke="#c2aeff" d="M17 30l5-12"/>
+  </svg>Weave
+ </div>
+ <nav><a href="https://github.com/agammann/weave">GitHub</a><button id="reset">Reset</button></nav>
+</header>
+<main>
+ <div class="row intro">
+  <div><h1 id="heading">Resolve a title conflict</h1><p id="summary"></p></div>
+  <div class="tools"><label for="example">Sample</label>
+   <select id="example"><option value="title">Note title</option><option value="link">Parent and child</option></select>
+   <button id="undo" disabled>Undo</button>
+  </div>
+ </div>
+ <div class="case">
+  <div class="row top">
+   <div class="tools"><span class="id" id="key"></span><code id="kind"></code></div>
+   <span id="state" role="status"></span>
+  </div>
+  <div class="board">
+   <div class="columns">
+    <article><h2>Before</h2><h3></h3><small></small><button>Keep base</button></article>
+    <article><h2>Left</h2><h3></h3><small></small><button>Keep left</button></article>
+    <article><h2>Right</h2><h3></h3><small></small><button>Keep right</button></article>
+   </div>
+   <svg viewBox="0 0 600 70" preserveAspectRatio="none" id="routes" aria-hidden="true">
+    <path d="M100 0V10C100 54 300 12 300 70"/>
+    <path d="M300 0V70"/>
+    <path d="M500 0V10C500 54 300 12 300 70"/>
+   </svg>
+   <div class="result" aria-live="polite" aria-atomic="true">
+    <section><h2>Merged preview</h2><strong id="merged"></strong><p id="reason"></p></section>
+    <section><h2>Decision log</h2><strong id="log"></strong><p id="note"></p></section>
+   </div>
+  </div>
+  <div class="details"><details><summary>Inspect preview JSON</summary><pre id="json"></pre></details></div>
+ </div>
+</main>
+<footer>
+ <span>Synthetic notes-v1 records · Choices stay in this tab. No files or fingerprints are generated.</span>
+ <div class="tools"><a href="https://github.com/agammann/weave/tree/31348db041bbd12bafb934d9437b75ad88dcded6/examples">Example files</a>
+ <a href="https://github.com/agammann/weave/blob/31348db041bbd12bafb934d9437b75ad88dcded6/test/weave.test.mjs#L15">Linked test</a></div>
+</footer>
+<script>
+'use strict';
+// Fixed, trusted notes-v1 fixtures. Each choice is made against the displayed
+// records, so this local preview omits the CLI's saved-file checks.
+const title = [
+  {
+    "schema": "notes-v1",
+    "revision": "base-1",
+    "records": [
+      {
+        "id": "note-1",
+        "title": "Original",
+        "parentId": null,
+        "order": 0
+      }
+    ]
+  },
+  {
+    "schema": "notes-v1",
+    "revision": "left-1",
+    "baseRevision": "base-1",
+    "records": [
+      {
+        "id": "note-1",
+        "title": "Left edit",
+        "parentId": null,
+        "order": 0
+      }
+    ]
+  },
+  {
+    "schema": "notes-v1",
+    "revision": "right-1",
+    "baseRevision": "base-1",
+    "records": [
+      {
+        "id": "note-1",
+        "title": "Right edit",
+        "parentId": null,
+        "order": 0
+      }
+    ]
+  }
+];
+// From test/weave.test.mjs, "broken references rejected after merge".
+const parent = {id:'p',title:'p',parentId:null,order:0};
+const child = {id:'c',title:'c',parentId:'p',order:0};
+const link = [
+  {schema:'notes-v1',revision:'b',records:[parent,child]},
+  {schema:'notes-v1',revision:'x',baseRevision:'b',records:[]},
+  {schema:'notes-v1',revision:'x',baseRevision:'b',records:[parent,{...child,title:'changed'}]}
+];
+
+// The records in these fixtures are flat and contain only primitive values.
+function isDeepStrictEqual(a,b) {
+  return a === b || (!!a && !!b && Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(key => a[key] === b[key]));
+}
+// Validation and three-way selection from weave.mjs.
+function validate(doc) {
+  const errors = [];
+  if (!doc || typeof doc !== 'object' || !['notes-v1', 'tasks-v1'].includes(doc.schema) || typeof doc.revision !== 'string' || !doc.revision || !Array.isArray(doc.records)) return ['Invalid envelope'];
+  if (doc.baseRevision !== undefined && (typeof doc.baseRevision !== 'string' || !doc.baseRevision)) errors.push('Invalid baseRevision');
+  const ids = new Set();
+  for (const r of doc.records) {
+    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || typeof r.title !== 'string' || !(r.parentId === null || typeof r.parentId === 'string') || !Number.isSafeInteger(r.order)) { errors.push('Invalid record'); continue; }
+    if (ids.has(r.id)) errors.push(`Duplicate ID: ${r.id}`);
+    ids.add(r.id);
+  }
+  for (const r of doc.records) if (r && r.parentId != null && !ids.has(r.parentId)) errors.push(`Missing parent: ${r.id} -> ${r.parentId}`);
+  for (const r of doc.records) {
+    let current = r; const seen = new Set();
+    while (current && current.parentId != null) {
+      if (seen.has(current.id)) { errors.push(`Parent cycle: ${r.id}`); break; }
+      seen.add(current.id); current = doc.records.find(x => x && x.id === current.parentId);
+    }
+  }
+  return errors;
+}
+
+function preview(base, left, right, decisions = {}) {
+  for (const [name, doc] of Object.entries({base, left, right})) {
+    const errors = validate(doc); if (errors.length) throw new Error(`${name}: ${errors.join('; ')}`);
+  }
+  if (left.schema !== base.schema || right.schema !== base.schema || left.baseRevision !== base.revision || right.baseRevision !== base.revision) throw new Error('Schemas or explicit common ancestry do not match');
+  const maps = [base, left, right].map(d => new Map(d.records.map(r => [r.id, r])));
+  const ids = [...new Set(maps.flatMap(m => [...m.keys()]))].sort();
+  const records = [], conflicts = [], log = [];
+  for (const id of ids) {
+    const [b,l,r] = maps.map(m => m.get(id));
+    let value;
+    if (isDeepStrictEqual(l,r)) value = l;
+    else if (isDeepStrictEqual(l,b)) value = r;
+    else if (isDeepStrictEqual(r,b)) value = l;
+    else {
+      let kind = 'concurrent-update';
+      if (b && (!l || !r)) kind = 'update-vs-delete';
+      else if (!b) kind = 'concurrent-add';
+      else if (l.order !== r.order && isDeepStrictEqual({...l, order: 0}, {...r, order: 0})) kind = 'reorder';
+      const conflict = {id, kind, base: b ?? null, left: l ?? null, right: r ?? null};
+      conflicts.push(conflict);
+      const choice = decisions[id];
+      if (choice === undefined) continue;
+      value = {base:b,left:l,right:r}[choice];
+      log.push({id, kind, choice});
+    }
+    if (value !== undefined) records.push(structuredClone(value));
+  }
+  const unresolved = conflicts.filter(c => !Object.hasOwn(decisions, c.id) || decisions[c.id] === undefined);
+  const result = {schema: base.schema, revision: 'merged-preview', baseRevision: base.revision, records};
+  const errors = unresolved.length ? [] : validate(result);
+  return {conflicts, unresolved: unresolved.map(c => c.id), errors, log, result: unresolved.length || errors.length ? null : result};
+}
+
+const $ = id => document.getElementById(id);
+const branches = ['base','left','right'];
+const columns = Array.from(document.querySelectorAll('article'));
+const lines = document.querySelectorAll('#routes path');
+const choices = {title:[],link:[]};
+
+function render() {
+  const sample = $('example').value;
+  const linked = sample === 'link';
+  const stack = choices[sample];
+  const choice = stack.at(-1);
+  const inputs = linked ? link : title;
+  const key = linked ? 'c' : 'note-1';
+  const output = preview(...inputs,choice ? {[key]:choice} : {});
+  const {result,errors,conflicts,log} = output;
+  const conflict = conflicts[0];
+  $('heading').textContent = linked ? 'Resolve a deletion' : 'Resolve a title conflict';
+  $('summary').textContent = linked
+    ? 'Left deleted parent p and child c. Right edited c. The parent deletion merges automatically.'
+    : 'Both copies renamed the same note. Choose one whole record to keep.';
+  $('key').textContent = conflict.id;
+  $('kind').textContent = conflict.kind;
+  $('undo').disabled = !stack.length;
+  $('state').textContent = result ? 'Merged' : errors.length ? 'Broken link' : 'Unresolved';
+  $('state').className = result ? 'ok' : errors.length ? 'error' : '';
+  columns.forEach((col,index) => {
+    const side = branches[index];
+    const record = conflict[side];
+    const active = side === choice;
+    col.querySelector('h3').textContent = record?.title ?? 'Deleted';
+    col.querySelector('small').textContent = linked
+      ? (record ? 'parent ' + record.parentId : 'no record') : inputs[index].revision;
+    const button = col.querySelector('button');
+    button.setAttribute('aria-pressed',active);
+    col.classList.toggle('selected',active);
+    lines[index].setAttribute('class',active ? 'active' : choice ? 'dim' : '');
+  });
+  $('merged').className = result ? '' : 'null';
+  $('merged').textContent = result ? result.records[0]?.title ?? 'Empty backup' : 'result = null';
+  $('reason').textContent = errors.length ? 'Child c needs missing parent p. Only the left deletion is valid.'
+    : !result ? 'Waiting for a choice.'
+    : linked ? 'Both records were deleted. No links remain.' : 'note-1 · merged-preview';
+  $('log').className = log.length ? '' : 'empty';
+  $('log').textContent = log.length ? log[0].id + ' = ' + log[0].choice : 'No choice yet';
+  $('note').textContent = !choice ? 'The log updates with your choice.'
+    : errors.length ? 'Choice recorded. Merge blocked.'
+    : !linked && choice === 'left' ? 'Matches examples/decisions.json.' : 'Whole record choice applied.';
+  $('json').textContent = JSON.stringify(output,null,2);
+}
+
+columns.forEach((col,index) => {
+  col.querySelector('button').onclick = () => {
+    const stack = choices[$('example').value];
+    if (stack.at(-1) !== branches[index]) stack.push(branches[index]);
+    render();
+  };
+});
+$('undo').onclick = () => {
+  const stack = choices[$('example').value];
+  const previous = stack.pop();
+  render();
+  if (!stack.length) columns[branches.indexOf(previous)].querySelector('button').focus({preventScroll:true});
+};
+$('example').onchange = render;
+$('reset').onclick = () => {
+  choices.title.length = choices.link.length = 0;
+  $('example').value = 'title';
+  document.querySelector('details').open = false;
+  render();
+};
+render();
+</script>
+</html>
