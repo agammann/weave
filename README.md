@@ -65,6 +65,8 @@ Both commands save a `fingerprint` beside each `choice`. Leave it intact. It cov
 
 Legacy files such as `{"note-1":"left"}` still work with a warning on stderr. They check only the conflict key and can select different content under the same ID. Use `--starter` for saved decisions.
 
-Weave chooses whole records. When both copies changed the same record, selecting one version can discard changes made to the other. A combined set of individually valid records can still break a link or create a cycle. Review unresolved conflicts and invalid combinations, and repair the inputs where needed. A saved decision key must still match a conflict in the current preview. Both commands accept JSON with an optional UTF-8 byte-order mark.
+Weave chooses whole records. When both copies changed the same record, selecting one version can discard changes made to the other. A combined set of individually valid records can still break a link or create a cycle. Review unresolved conflicts and invalid combinations, and repair the inputs where needed. A saved decision key must still match a conflict in the current preview.
+
+Both commands require UTF-8 JSON with an optional leading byte-order mark. Invalid UTF-8 in a backup or decisions file stops the command before it writes a starter or output file.
 
 Exit 0 means the merge completed. With only the three inputs it prints a preview. Supplying decisions and a new output path writes the backup. Exit 1 means unresolved conflicts or invalid combined records. Exit 2 means invalid arguments or inputs, an outdated decision, or a file error. Both CLIs create output exclusively and preserve existing files. The Compass output is a Compass backup file, with its decision log printed separately.

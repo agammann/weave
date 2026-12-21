@@ -101,3 +101,46 @@ test('starter leaves choices open, preserves preview and never overwrites', asyn
   assert.doesNotMatch(retry.stderr, /Wrote/);
   assert.equal(JSON.parse(fs.readFileSync(output)).decisionLog[0].choice, 'left');
 });
+
+test('CLI rejects malformed UTF-8 before writing and preserves valid Unicode', async t => {
+  const {spawnSync} = await import('node:child_process');
+  const fs = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'weave-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const cli = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, '../cli.mjs'), ...args],
+    {encoding:'utf8', cwd:dir});
+  const inputs = ['base.json', 'left.json', 'right.json'];
+  fs.writeFileSync(join(dir, 'base.json'), JSON.stringify(base));
+  fs.writeFileSync(join(dir, 'right.json'), JSON.stringify(branch(base.records)));
+  fs.writeFileSync(join(dir, 'decisions.json'), '{}');
+  const left = join(dir, 'left.json');
+  const output = join(dir, 'output.json');
+  const merge = () => cli(...inputs, 'decisions.json', 'output.json');
+  const bytes = Buffer.from(JSON.stringify(branch([rec('a', 'Left'), rec('b')])));
+  bytes[bytes.indexOf('Left') + 1] = 0xff;
+  fs.writeFileSync(left, bytes);
+
+  for (const run of [merge(), cli('--starter', 'starter.json', ...inputs)]) {
+    assert.equal(run.status, 2);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /left\.json: invalid UTF-8/);
+  }
+  assert.equal(fs.existsSync(output), false);
+  assert.equal(fs.existsSync(join(dir, 'starter.json')), false);
+  assert.deepEqual(fs.readFileSync(left), bytes);
+
+  const title = 'L\uFFFDft 🌍';
+  fs.writeFileSync(left, '\uFEFF' + JSON.stringify(branch([rec('a', title), rec('b')])));
+  assert.equal(merge().status, 0);
+  const saved = fs.readFileSync(output);
+  assert.equal(JSON.parse(saved).backup.records[0].title, title);
+
+  fs.writeFileSync(join(dir, 'decisions.json'), Buffer.of(0xe2, 0x82));
+  const retry = merge();
+  assert.equal(retry.status, 2);
+  assert.match(retry.stderr, /decisions\.json: invalid UTF-8/);
+  assert.equal(retry.stdout, '');
+  assert.deepEqual(fs.readFileSync(output), saved);
+});
