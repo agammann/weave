@@ -26,7 +26,7 @@ export function validateCompass(d) {
   if (Buffer.byteLength(JSON.stringify(d,null,2),'utf8') > 20*1024*1024) errors.push('Exceeds Compass 20 MiB limit');
   for (const k of kinds) if (d[k].some(r=>!r.id.trim()) || new Set(d[k].map(r=>r.id)).size!==d[k].length) errors.push(`Empty or duplicate ${k} ID`);
   const spaces=new Set(d.spaces.map(x=>x.id)), items=new Set(d.items.map(x=>x.id)), packs=new Set(d.packs.map(x=>x.id));
-  if (d.items.some(x=>!spaces.has(x.spaceId)) || d.packs.some(x=>x.spaceIds.some(id=>!spaces.has(id)) || x.itemIds.some(id=>!items.has(id))) || d.relations.some(x=>!items.has(x.sourceId)||!items.has(x.targetId)||x.sourceId===x.targetId) || (d.settings.activeSpaceId && !spaces.has(d.settings.activeSpaceId)) || (d.settings.activePackId && !packs.has(d.settings.activePackId))) errors.push('Missing or invalid reference');
+  if (d.items.some(x=>!spaces.has(x.spaceId)) || d.packs.some(x=>x.spaceIds.some(id=>!spaces.has(id)) || x.itemIds.some(id=>!items.has(id))) || d.relations.some(x=>!items.has(x.sourceId)||!items.has(x.targetId)||x.sourceId===x.targetId) || (d.settings.activeSpaceId !== undefined && !spaces.has(d.settings.activeSpaceId)) || (d.settings.activePackId !== undefined && !packs.has(d.settings.activePackId))) errors.push('Missing or invalid reference');
   if (d.packs.some(x=>x.active !== (x.id===d.settings.activePackId))) errors.push('Active pack settings disagree');
   return errors;
 }

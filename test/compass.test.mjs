@@ -58,3 +58,13 @@ test('Compass starter requires attestation and leaves item choices open', async 
   assert.equal(written.stderr.trim(), `Wrote ${JSON.stringify(output)}. "items/i"=right`);
   assert.equal(JSON.parse(fs.readFileSync(output)).items[0].title, 'Right');
 });
+
+test('active references may be omitted but cannot point to an empty ID', () => {
+  const doc = clone();
+  delete doc.settings.activeSpaceId;
+  assert.deepEqual(validateCompass(doc), []);
+  for (const field of ['activeSpaceId', 'activePackId']) {
+    const invalid = {...doc, settings: {...doc.settings, [field]: ''}};
+    assert.match(validateCompass(invalid).join(), /reference/);
+  }
+});
