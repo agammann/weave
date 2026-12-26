@@ -59,6 +59,8 @@ To generate a Compass template, put `--starter starter.json` immediately after `
 
 The adapter accepts a conservative subset of Compass v1 exports. It checks record shapes, IDs, references, active pack consistency and the size limit. Exports with unknown fields or unsupported versions require separate review. Keep real workspace backups separate from the disposable test workspace.
 
+Export large integers such as nanosecond timestamps as JSON strings in Compass item metadata. Weave rejects numeric integers outside the range −9007199254740991 to 9007199254740991 because distinct values can round to the same number and hide a conflict.
+
 ## Decisions and output
 
 Both commands save a `fingerprint` beside each `choice`. Leave it intact. It covers the conflict key, kind, all three values (including deletions), and each input’s schema and revision or Compass version and export timestamp. If any of these change, Weave exits 2 before writing output. Generate a fresh starter and review the conflict again. Unrelated records with the same revision identifiers are outside this check.

@@ -68,3 +68,51 @@ test('active references may be omitted but cannot point to an empty ID', () => {
     assert.match(validateCompass(invalid).join(), /reference/);
   }
 });
+
+test('Compass CLI rejects unsafe metadata integers before writing and compares strings exactly', async t => {
+  const {spawnSync} = await import('node:child_process');
+  const fs = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'compass-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const inputs = ['base.json', 'left.json', 'right.json'];
+  const stamps = ['1735689600000000000', '1735689600000000001', '1735689600000000002'];
+  const writeInputs = values => values.forEach((recordedAtNs, i) => {
+    const doc = clone();
+    doc.items[0].metadata = {recordedAtNs};
+    fs.writeFileSync(join(dir, inputs[i]), '\uFEFF' + JSON.stringify(doc));
+  });
+  const run = (...args) => spawnSync(process.execPath,
+    [join(import.meta.dirname, '../compass-cli.mjs'), '--attest-common-base', ...args],
+    {encoding:'utf8', cwd:dir});
+
+  // Keep distinct numeric tokens on disk until the CLI parses them.
+  writeInputs(stamps.map(ns => JSON.rawJSON(ns)));
+  fs.writeFileSync(join(dir, 'decisions.json'), '{}');
+  for (const p of [run('--starter', 'starter.json', ...inputs), run(...inputs, 'decisions.json', 'merged.json')]) {
+    assert.equal(p.status, 2);
+    assert.equal(p.stdout, '');
+    assert.match(p.stderr, /base: .*unsafe integer.*metadata.*string/i);
+  }
+  assert.equal(fs.existsSync(join(dir, 'starter.json')), false);
+  assert.equal(fs.existsSync(join(dir, 'merged.json')), false);
+
+  writeInputs(stamps);
+  const preview = run(...inputs);
+  assert.equal(preview.status, 1);
+  const {unresolved, conflicts, result} = JSON.parse(preview.stdout);
+  assert.deepEqual(unresolved, ['items/i']);
+  assert.equal(result, null);
+  assert.deepEqual(['base', 'left', 'right'].map(side => conflicts[0][side].metadata.recordedAtNs), stamps);
+});
+
+test('Compass metadata preserves safe integers and fractions and rejects negative unsafe integers', () => {
+  const doc = clone();
+  const metadata = {min:Number.MIN_SAFE_INTEGER, max:Number.MAX_SAFE_INTEGER, fraction:0.25, code:'001'};
+  doc.items[0].metadata = metadata;
+  assert.deepEqual(previewCompass(base, doc, base, opt).result.items[0].metadata, metadata);
+  metadata.min--;
+  assert.match(validateCompass(doc).join(), /unsafe integer/i);
+  assert.throws(() => previewCompass(base, base, doc, opt), /right: .*unsafe integer/i);
+});
