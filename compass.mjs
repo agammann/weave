@@ -23,6 +23,13 @@ const settings = x => keys(x,['id','initialized','permissions'],['activeSpaceId'
 export function validateCompass(d) {
   const errors=[];
   if (!keys(d,['version','exportedAt','spaces','items','packs','relations','settings']) || d.version!==1 || !s(d.exportedAt) || !array(d.spaces,200,space) || !array(d.items,5000,item) || !array(d.packs,200,pack) || !array(d.relations,5000,relation) || !settings(d.settings)) return ['Invalid or unsupported Compass v1 shape'];
+  for (const {id, metadata} of d.items) {
+    for (const [key, value] of Object.entries(metadata ?? {})) {
+      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+        return [`Unsafe integer in items/${id} metadata.${key}. Export large integers as strings to preserve precision.`];
+      }
+    }
+  }
   if (Buffer.byteLength(JSON.stringify(d,null,2),'utf8') > 20*1024*1024) errors.push('Exceeds Compass 20 MiB limit');
   for (const k of kinds) if (d[k].some(r=>!r.id.trim()) || new Set(d[k].map(r=>r.id)).size!==d[k].length) errors.push(`Empty or duplicate ${k} ID`);
   const spaces=new Set(d.spaces.map(x=>x.id)), items=new Set(d.items.map(x=>x.id)), packs=new Set(d.packs.map(x=>x.id));
